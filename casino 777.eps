@@ -1,0 +1,264 @@
+%!PS-Adobe-3.0 EPSF-3.0
+%%BoundingBox: 0 0 500 520
+%%Title: Random Slot Machine - (C) 2026 By Dimitri Grinkevich
+%%Creator: (C) 2026 By Dimitri Grinkevich
+%%Copyright: (C) 2026 By Dimitri Grinkevich
+%%LanguageLevel: 1
+%%EndComments
+
+save /epsSavedState exch def
+
+64 dict begin
+
+% Безпечне цілочислове перемішування (без втрати молодших бітів у float)
+/mixSeed {
+  cvi abs 65535 mod
+  exch cvi abs 2147483647 mod
+  31 mul exch add
+  2147483647 mod
+} def
+
+% 1. Збір ентропії з таймерів, VM та (%Calendar%) якщо доступний
+/tReal /realtime where { pop { realtime } stopped { pop 17 } if } { 17 } ifelse def
+/tUser /usertime where { pop { usertime } stopped { pop 31 } if } { 31 } ifelse def
+/vmUsed /vmstatus where {
+  pop { vmstatus pop exch pop } stopped { pop 13 } if
+} { 13 } ifelse def
+
+/seedVal tReal 137 mul tUser 997 mul add vmUsed 65535 mod add abs cvi 2147483647 mod def
+
+/currentdevparams where {
+  pop
+  {
+    (%Calendar%) currentdevparams {
+      exch pop
+      dup type /integertype eq {
+        seedVal exch mixSeed /seedVal exch def
+      } {
+        pop
+      } ifelse
+    } forall
+  } stopped { pop } if
+} if
+
+seedVal 0 eq { /seedVal 1337 def } if
+seedVal srand
+
+% Прогрів генератора залежно від залишку сіду
+seedVal 13 mod 5 add { rand pop } repeat
+
+% Рівномірне ціле 0..(n-1) зі старших бітів rand
+/randIndex {
+  /nMax exch def
+  rand abs 2147483648.0 div nMax mul floor cvi
+  dup nMax ge { pop nMax 1 sub } if
+  dup 0 lt { pop 0 } if
+} def
+
+% 2. Обертання трьох барабанів (цифри 1..9)
+/r1 9 randIndex 1 add def
+/r2 9 randIndex 1 add def
+/r3 9 randIndex 1 add def
+
+% Перевірка виграшу
+/winAmount 0 def
+r1 r2 eq r2 r3 eq and {
+  r1 7 eq {
+    /winAmount 10000 def
+  } {
+    /winAmount 1000 def
+  } ifelse
+} if
+
+% 3. Шрифти
+/pickFont {
+  { /Courier-Bold findfont } stopped {
+    pop
+    { /Courier findfont } stopped {
+      pop
+      { /Helvetica-Bold findfont } stopped {
+        pop FontDirectory { exch pop exit } forall
+      } if
+    } if
+  } if
+} def
+/baseFont pickFont def
+
+% Вирівнювання рядка по центру: cx y (text) showCentered
+/showCentered {
+  /sText exch def
+  /sY exch def
+  /sX exch def
+  sX sText stringwidth pop 2 div sub sY moveto
+  sText show
+} def
+
+% Дописування підрядка в буфер: buf pos (chunk) appendStr -> buf newPos
+/appendStr {
+  /aChunk exch def
+  /aPos exch def
+  /aBuf exch def
+  aBuf aPos aChunk putinterval
+  aBuf aPos aChunk length add
+} def
+
+% Прямокутник (сумісний з Level 1): x y w h rectPath
+/rectPath {
+  /rH exch def
+  /rW exch def
+  /rY exch def
+  /rX exch def
+  newpath
+  rX rY moveto
+  rX rW add rY lineto
+  rX rW add rY rH add lineto
+  rX rY rH add lineto
+  closepath
+} def
+
+% 4. Темно-бордовий фон казино та золота рамка
+0.09 0.015 0.025 setrgbcolor
+0 0 500 520 rectPath fill
+
+0.85 0.66 0.22 setrgbcolor
+12 12 476 496 rectPath
+2.0 setlinewidth stroke
+
+0.52 0.38 0.12 setrgbcolor
+19 19 462 482 rectPath
+0.7 setlinewidth stroke
+
+% Шапка-заголовок по центру
+baseFont 11 scalefont setfont
+0.94 0.80 0.42 setrgbcolor
+250 482 (Random Slot Machine - \(C\) 2026 By Dimitri Grinkevich) showCentered
+
+0.55 0.40 0.14 setrgbcolor
+newpath
+32 470 moveto 468 470 lineto
+0.6 setlinewidth stroke
+
+% Вивіска автомата
+baseFont 24 scalefont setfont
+1.00 0.84 0.28 setrgbcolor
+250 434 (LUCKY 777 SLOTS) showCentered
+
+baseFont 10 scalefont setfont
+0.86 0.72 0.44 setrgbcolor
+250 412 (ANY TRIPLE = 1000   |   7 - 7 - 7 = 10000) showCentered
+
+% 5. Корпус блоку барабанів
+0.16 0.03 0.04 setrgbcolor
+48 168 404 214 rectPath fill
+0.85 0.66 0.22 setrgbcolor
+48 168 404 214 rectPath
+1.8 setlinewidth stroke
+
+% Малювання одного барабана: xCenter val drawReel
+/drawReel {
+  /dVal exch def
+  /dCX exch def
+  /dLeft dCX 52 sub def
+  /dBot 192 def
+  /dW 104 def
+  /dH 166 def
+
+  % Сусідні цифри зверху й знизу (імітація прокрутки циліндра)
+  /dPrev dVal 2 sub 9 add 9 mod 1 add def
+  /dNext dVal 9 mod 1 add def
+
+  % Світле вікно барабана з тінями зверху і знизу
+  0.96 0.94 0.88 setrgbcolor
+  dLeft dBot dW dH rectPath fill
+
+  0.76 0.73 0.66 setrgbcolor
+  dLeft dBot dW 38 rectPath fill
+  dLeft dBot dH add 38 sub dW 38 rectPath fill
+
+  % Верхня та нижня сусідні цифри
+  baseFont 26 scalefont setfont
+  0.45 0.43 0.39 setrgbcolor
+  dCX dBot 12 add dPrev 8 string cvs showCentered
+  dCX dBot dH add 30 sub dNext 8 string cvs showCentered
+
+  % Головна цифра на лінії виплат
+  baseFont 72 scalefont setfont
+  dVal 7 eq {
+    0.85 0.08 0.10 setrgbcolor
+  } {
+    0.10 0.10 0.12 setrgbcolor
+  } ifelse
+  dCX dBot 62 add dVal 8 string cvs showCentered
+
+  % Золота рамка вікна
+  0.80 0.60 0.18 setrgbcolor
+  dLeft dBot dW dH rectPath
+  2.2 setlinewidth stroke
+} def
+
+124 r1 drawReel
+250 r2 drawReel
+376 r3 drawReel
+
+% Горизонтальна лінія виплат по краях вікон
+1.00 0.22 0.20 setrgbcolor
+1.8 setlinewidth
+newpath
+36 275 moveto 68 275 lineto
+432 275 moveto 464 275 lineto
+stroke
+
+% 6. Табло результату та виграшу
+winAmount 10000 eq {
+  0.30 0.18 0.02 setrgbcolor
+  70 84 360 56 rectPath fill
+  1.00 0.84 0.20 setrgbcolor
+  70 84 360 56 rectPath 2.2 setlinewidth stroke
+  baseFont 21 scalefont setfont
+  1.00 0.90 0.32 setrgbcolor
+  250 105 (JACKPOT! WIN 10000) showCentered
+} {
+  winAmount 1000 eq {
+    0.05 0.24 0.09 setrgbcolor
+    70 84 360 56 rectPath fill
+    0.35 0.92 0.42 setrgbcolor
+    70 84 360 56 rectPath 2.0 setlinewidth stroke
+    baseFont 21 scalefont setfont
+    0.55 1.00 0.58 setrgbcolor
+    250 105 (TRIPLE! WIN 1000) showCentered
+  } {
+    0.13 0.025 0.035 setrgbcolor
+    70 84 360 56 rectPath fill
+    0.48 0.34 0.14 setrgbcolor
+    70 84 360 56 rectPath 1.0 setlinewidth stroke
+    baseFont 12.5 scalefont setfont
+    0.76 0.64 0.46 setrgbcolor
+    250 108 (NO WIN  -  CLOSE AND REOPEN FOR NEW SPIN) showCentered
+  } ifelse
+} ifelse
+
+% 7. Нижній рядок із комбінацією та сідом по центру
+baseFont 10 scalefont setfont
+0.74 0.64 0.46 setrgbcolor
+
+160 string 0
+(reels = ) appendStr
+r1 8 string cvs appendStr
+(-) appendStr
+r2 8 string cvs appendStr
+(-) appendStr
+r3 8 string cvs appendStr
+(   win = ) appendStr
+winAmount 16 string cvs appendStr
+(   seed = ) appendStr
+seedVal 24 string cvs appendStr
+/footerLen exch def
+/footerBuf exch def
+
+250 34 footerBuf 0 footerLen getinterval showCentered
+
+end
+epsSavedState restore
+showpage
+%%EOF
+
