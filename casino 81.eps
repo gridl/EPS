@@ -1,0 +1,321 @@
+%!PS-Adobe-3.0 EPSF-3.0
+%%BoundingBox: 0 0 620 620
+%%Title: Random Slot Machine 9x9 Grid - (C) 2026 By Dimitri Grinkevich
+%%Creator: (C) 2026 By Dimitri Grinkevich
+%%Copyright: (C) 2026 By Dimitri Grinkevich
+%%LanguageLevel: 1
+%%EndComments
+
+save /epsSavedState exch def
+
+112 dict begin
+
+% Безпечне цілочислове перемішування (без втрати молодших бітів у float)
+/mixSeed {
+  cvi abs 65521 mod
+  exch cvi abs 2147483647 mod
+  37 mul exch add
+  1013904223 mod
+} def
+
+% Підмішування будь-якого словника (ключі + цілі значення) у сід
+/mixDict {
+  dup type /dicttype eq {
+    {
+      exch
+      dup type /nametype eq {
+        64 string cvs {
+          seedVal exch mixSeed /seedVal exch def
+        } forall
+      } {
+        pop
+      } ifelse
+      dup type /integertype eq {
+        seedVal exch mixSeed /seedVal exch def
+      } {
+        dup type /realtype eq {
+          1000 mul cvi seedVal exch mixSeed /seedVal exch def
+        } {
+          pop
+        } ifelse
+      } ifelse
+    } forall
+  } {
+    pop
+  } ifelse
+} def
+
+% 1. Розширений збір ентропії з таймерів, VM та словників інтерпретатора
+/tReal1 /realtime where { pop { realtime } stopped { pop 17 } if } { 17 } ifelse def
+/tUser1 /usertime where { pop { usertime } stopped { pop 31 } if } { 31 } ifelse def
+/vmUsed /vmstatus where {
+  pop { vmstatus pop exch pop } stopped { pop 13 } if
+} { 13 } ifelse def
+
+/seedVal tReal1 251 mul tUser1 997 mul add vmUsed 65521 mod add abs cvi 1013904223 mod def
+
+/currentdevparams where {
+  pop
+  { (%Calendar%) currentdevparams mixDict } stopped { pop } if
+} if
+
+/currentsystemparams where {
+  pop
+  { currentsystemparams mixDict } stopped { pop } if
+} if
+
+/currentuserparams where {
+  pop
+  { currentuserparams mixDict } stopped { pop } if
+} if
+
+% Другий замір таймерів після обходу словників додає джиттер у мікро/мілісекундах
+/tReal2 /realtime where { pop { realtime } stopped { pop 43 } if } { 43 } ifelse def
+/tUser2 /usertime where { pop { usertime } stopped { pop 59 } if } { 59 } ifelse def
+seedVal tReal2 mixSeed /seedVal exch def
+seedVal tUser2 mixSeed /seedVal exch def
+
+seedVal 0 eq { /seedVal 1337 def } if
+seedVal srand
+
+% 2. Комбінований генератор Wichmann-Hill (3 незалежні стани)
+/sA seedVal 30268 mod 1 add def
+/sB seedVal 17 div cvi rand abs add 30306 mod 1 add def
+/sC seedVal 53 div cvi rand abs add 30322 mod 1 add def
+
+% Повертає рівномірне число в діапазоні [0, 1)
+/nextRand01 {
+  /sA sA 171 mul 30269 mod def
+  /sB sB 172 mul 30307 mod def
+  /sC sC 170 mul 30323 mod def
+  sA 30269.0 div
+  sB 30307.0 div add
+  sC 30323.0 div add
+  dup floor sub
+} def
+
+% Прогрів комбінованого генератора та вбудованого rand
+40 {
+  nextRand01 pop
+  rand pop
+} repeat
+
+% Рівномірне ціле 0..(n-1)
+/randIndex {
+  /nMax exch def
+  nextRand01 nMax mul floor cvi
+  dup nMax ge { pop nMax 1 sub } if
+  dup 0 lt { pop 0 } if
+} def
+
+% 3. Шрифти
+/pickFont {
+  { /Courier-Bold findfont } stopped {
+    pop
+    { /Courier findfont } stopped {
+      pop
+      { /Helvetica-Bold findfont } stopped {
+        pop FontDirectory { exch pop exit } forall
+      } if
+    } if
+  } if
+} def
+/baseFont pickFont def
+
+% Вирівнювання рядка по центру: cx y (text) showCentered
+/showCentered {
+  /sText exch def
+  /sY exch def
+  /sX exch def
+  sX sText stringwidth pop 2 div sub sY moveto
+  sText show
+} def
+
+% Дописування підрядка в буфер: buf pos (chunk) appendStr -> buf newPos
+/appendStr {
+  /aChunk exch def
+  /aPos exch def
+  /aBuf exch def
+  aBuf aPos aChunk putinterval
+  aBuf aPos aChunk length add
+} def
+
+% Прямокутник (сумісний з Level 1): x y w h rectPath
+/rectPath {
+  /rH exch def
+  /rW exch def
+  /rY exch def
+  /rX exch def
+  newpath
+  rX rY moveto
+  rX rW add rY lineto
+  rX rW add rY rH add lineto
+  rX rY rH add lineto
+  closepath
+} def
+
+% 4. Темно-бордовий фон казино та золота рамка
+0.09 0.015 0.025 setrgbcolor
+0 0 620 620 rectPath fill
+
+0.85 0.66 0.22 setrgbcolor
+10 10 600 600 rectPath
+2.0 setlinewidth stroke
+
+0.52 0.38 0.12 setrgbcolor
+16 16 588 588 rectPath
+0.7 setlinewidth stroke
+
+% Шапка-заголовок по центру
+baseFont 11.5 scalefont setfont
+0.94 0.80 0.42 setrgbcolor
+310 584 (Random Slot Machine - \(C\) 2026 By Dimitri Grinkevich) showCentered
+
+0.55 0.40 0.14 setrgbcolor
+newpath
+28 573 moveto 592 573 lineto
+0.6 setlinewidth stroke
+
+baseFont 9.5 scalefont setfont
+0.86 0.72 0.44 setrgbcolor
+310 558 (9 x 9 GRID = 81 MACHINES   |   TRIPLE = 1000   |   7-7-7 = 10000) showCentered
+
+% 5. Параметри сітки 9x9
+/gridLeft 26 def
+/gridTop 544 def
+/cellW 60 def
+/cellH 49 def
+/gapX 3.5 def
+/gapY 4.5 def
+
+/winCount 0 def
+/jackpotCount 0 def
+/totalWin 0 def
+
+% Малювання однієї міні-машини: x y drawMiniSlot
+/drawMiniSlot {
+  /mY exch def
+  /mX exch def
+
+  % Додатковий пропуск кроків між машинами для розриву локальних кореляцій
+  /sA sA rand abs 97 mod add 30268 mod 1 add def
+  nextRand01 pop
+
+  /r1 9 randIndex 1 add def
+  nextRand01 pop
+  /r2 9 randIndex 1 add def
+  nextRand01 pop
+  /r3 9 randIndex 1 add def
+
+  /mWin 0 def
+  r1 r2 eq r2 r3 eq and {
+    r1 7 eq {
+      /mWin 10000 def
+      /jackpotCount jackpotCount 1 add def
+    } {
+      /mWin 1000 def
+    } ifelse
+    /winCount winCount 1 add def
+    /totalWin totalWin mWin add def
+  } if
+
+  % Корпус комірки залежно від результату
+  mWin 10000 eq {
+    0.34 0.20 0.02 setrgbcolor
+    mX mY cellW cellH rectPath fill
+    1.00 0.86 0.20 setrgbcolor
+    mX mY cellW cellH rectPath 2.0 setlinewidth stroke
+  } {
+    mWin 1000 eq {
+      0.05 0.28 0.10 setrgbcolor
+      mX mY cellW cellH rectPath fill
+      0.38 0.96 0.44 setrgbcolor
+      mX mY cellW cellH rectPath 1.8 setlinewidth stroke
+    } {
+      0.15 0.03 0.04 setrgbcolor
+      mX mY cellW cellH rectPath fill
+      0.56 0.40 0.15 setrgbcolor
+      mX mY cellW cellH rectPath 0.7 setlinewidth stroke
+    } ifelse
+  } ifelse
+
+  % Три міні-барабани всередині комірки
+  /reelW 16 def
+  /reelH 26 def
+  /reelY mY 16 add def
+  /reels [ r1 r2 r3 ] def
+
+  0 1 2 {
+    /ri exch def
+    /rv reels ri get def
+    /rx mX 4 add ri 18 mul add def
+
+    0.96 0.94 0.88 setrgbcolor
+    rx reelY reelW reelH rectPath fill
+
+    0.72 0.54 0.18 setrgbcolor
+    rx reelY reelW reelH rectPath 0.55 setlinewidth stroke
+
+    baseFont 14 scalefont setfont
+    rv 7 eq {
+      0.85 0.08 0.10 setrgbcolor
+    } {
+      0.10 0.10 0.12 setrgbcolor
+    } ifelse
+    rx 8 add reelY 8 add rv 4 string cvs showCentered
+  } for
+
+  % Статус під барабанами
+  baseFont 6.8 scalefont setfont
+  mWin 10000 eq {
+    1.00 0.90 0.30 setrgbcolor
+    mX cellW 2 div add mY 5 add (WIN 10000) showCentered
+  } {
+    mWin 1000 eq {
+      0.56 1.00 0.58 setrgbcolor
+      mX cellW 2 div add mY 5 add (WIN 1000) showCentered
+    } {
+      0.58 0.46 0.32 setrgbcolor
+      mX cellW 2 div add mY 5 add (---) showCentered
+    } ifelse
+  } ifelse
+} def
+
+% Цикл по 9 рядках і 9 стовпцях (81 машина)
+0 1 8 {
+  /row exch def
+  /cy gridTop row 1 add cellH mul sub row gapY mul sub def
+  0 1 8 {
+    /col exch def
+    /cx gridLeft col cellW gapX add mul add def
+    cx cy drawMiniSlot
+  } for
+} for
+
+% 6. Підсумковий рядок статистики внизу по центру
+baseFont 10 scalefont setfont
+totalWin 0 gt {
+  0.55 1.00 0.58 setrgbcolor
+} {
+  0.86 0.72 0.46 setrgbcolor
+} ifelse
+
+180 string 0
+(wins = ) appendStr
+winCount 8 string cvs appendStr
+(/81   777 = ) appendStr
+jackpotCount 8 string cvs appendStr
+(   total = ) appendStr
+totalWin 16 string cvs appendStr
+(   seed = ) appendStr
+seedVal 24 string cvs appendStr
+/footerLen exch def
+/footerBuf exch def
+
+310 34 footerBuf 0 footerLen getinterval showCentered
+
+end
+epsSavedState restore
+showpage
+%%EOF
+
