@@ -1,0 +1,232 @@
+%!PS-Adobe-3.0 EPSF-3.0
+%%BoundingBox: 0 0 500 520
+%%Title: Random Lissajous Figure - (C) 2026 By Dimitri Grinkevich
+%%Creator: (C) 2026 By Dimitri Grinkevich
+%%Copyright: (C) 2026 By Dimitri Grinkevich
+%%LanguageLevel: 1
+%%EndComments
+
+save /epsSavedState exch def
+
+64 dict begin
+
+% Безпечне цілочислове перемішування (без втрати молодших бітів у float)
+/mixSeed {
+  cvi abs 65535 mod
+  exch cvi abs 2147483647 mod
+  31 mul exch add
+  2147483647 mod
+} def
+
+% Найбільший спільний дільник (алгоритм Евкліда): a b gcd -> d
+/gcd {
+  /gB exch abs cvi def
+  /gA exch abs cvi def
+  {
+    gB 0 eq { exit } if
+    /gT gA gB mod def
+    /gA gB def
+    /gB gT def
+  } loop
+  gA
+} def
+
+% 1. Збір ентропії з таймерів, VM та (%Calendar%) якщо доступний
+/tReal /realtime where { pop { realtime } stopped { pop 17 } if } { 17 } ifelse def
+/tUser /usertime where { pop { usertime } stopped { pop 31 } if } { 31 } ifelse def
+/vmUsed /vmstatus where {
+  pop { vmstatus pop exch pop } stopped { pop 13 } if
+} { 13 } ifelse def
+
+/seedVal tReal 137 mul tUser 997 mul add vmUsed 65535 mod add abs cvi 2147483647 mod def
+
+/currentdevparams where {
+  pop
+  {
+    (%Calendar%) currentdevparams {
+      exch pop
+      dup type /integertype eq {
+        seedVal exch mixSeed /seedVal exch def
+      } {
+        pop
+      } ifelse
+    } forall
+  } stopped { pop } if
+} if
+
+seedVal 0 eq { /seedVal 1337 def } if
+seedVal srand
+
+% Прогрів генератора залежно від залишку сіду
+seedVal 13 mod 5 add { rand pop } repeat
+
+% 2. Масив усіх цілих частот від 1 до 11
+/freqs [ 1 2 3 4 5 6 7 8 9 10 11 ] def
+/fCount freqs length def
+
+% Рівномірний індекс 0..(n-1) зі старших бітів rand (а не молодших через mod)
+/randIndex {
+  /nMax exch def
+  rand abs 2147483648.0 div nMax mul floor cvi
+  dup nMax ge { pop nMax 1 sub } if
+  dup 0 lt { pop 0 } if
+} def
+
+/freqX freqs fCount randIndex get def
+
+% Вибір fY так, щоб gcd(fX, fY) = 1 (відсіює однакові та кратні пари)
+{
+  /freqY freqs fCount randIndex get def
+  freqX freqY gcd 1 eq { exit } if
+} loop
+
+/phaseDeg 360 randIndex def
+
+% 3. Шрифт для шапки та підпису
+/pickFont {
+  { /Courier findfont } stopped {
+    pop
+    { /Helvetica findfont } stopped {
+      pop FontDirectory { exch pop exit } forall
+    } if
+  } if
+} def
+/baseFont pickFont def
+
+% Вирівнювання рядка по центру: cx y (text) showCentered
+/showCentered {
+  /sText exch def
+  /sY exch def
+  /sX exch def
+  sX sText stringwidth pop 2 div sub sY moveto
+  sText show
+} def
+
+% Дописування підрядка в буфер: buf pos (chunk) appendStr -> buf newPos
+/appendStr {
+  /aChunk exch def
+  /aPos exch def
+  /aBuf exch def
+  aBuf aPos aChunk putinterval
+  aBuf aPos aChunk length add
+} def
+
+% 4. Параметри полотна та екрана осцилографа
+/cx 250 def
+/cy 262 def
+/radX 185 def
+/radY 185 def
+/gridHalf 196 def
+/gridStep 49 def
+/steps 2160 def
+/dAngle 360.0 steps div def
+
+% Чорний фон ЕПТ та рамка
+0.02 0.03 0.02 setrgbcolor
+newpath
+0 0 moveto 500 0 lineto 500 520 lineto 0 520 lineto closepath fill
+
+0.28 0.30 0.28 setrgbcolor
+newpath
+12 12 moveto 488 12 lineto 488 508 lineto 12 508 lineto closepath
+0.9 setlinewidth stroke
+
+% Видима шапка-заголовок по центру зверху
+baseFont 11 scalefont setfont
+0.68 0.72 0.68 setrgbcolor
+cx 486 (\(C\) 2026 By Dimitri Grinkevich) showCentered
+
+0.26 0.28 0.26 setrgbcolor
+newpath
+28 476 moveto 472 476 lineto
+0.5 setlinewidth stroke
+
+% Сіра координатна сітка осцилографа
+0.18 0.19 0.18 setrgbcolor
+0.45 setlinewidth
+newpath
+gridHalf neg gridStep gridHalf {
+  /d exch def
+  cx d add cy gridHalf sub moveto
+  cx d add cy gridHalf add lineto
+  cx gridHalf sub cy d add moveto
+  cx gridHalf add cy d add lineto
+} for
+stroke
+
+% Головні сірі осі X та Y
+0.42 0.44 0.42 setrgbcolor
+0.85 setlinewidth
+newpath
+cx gridHalf sub cy moveto cx gridHalf add cy lineto
+cx cy gridHalf sub moveto cx cy gridHalf add lineto
+stroke
+
+% Дрібні поділки на центральних осях (як на шкалі ЕПТ)
+0.36 0.38 0.36 setrgbcolor
+0.55 setlinewidth
+newpath
+gridHalf neg 9.8 gridHalf {
+  /t exch def
+  cx t add cy 3 sub moveto cx t add cy 3 add lineto
+  cx 3 sub cy t add moveto cx 3 add cy t add lineto
+} for
+stroke
+
+% 5. Процедура побудови контуру фігури Ліссажу
+/traceLissajous {
+  newpath
+  0 1 steps {
+    /i exch def
+    /ang i dAngle mul def
+    /px ang freqX mul phaseDeg add sin radX mul cx add def
+    /py ang freqY mul sin radY mul cy add def
+    i 0 eq {
+      px py moveto
+    } {
+      px py lineto
+    } ifelse
+  } for
+  closepath
+} def
+
+% Ефект фосфорного світіння: широкий напівтемний ореол + яскраве кислотне ядро
+1 setlinejoin
+1 setlinecap
+
+0.06 0.42 0.08 setrgbcolor
+4.2 setlinewidth
+traceLissajous stroke
+
+0.18 0.85 0.12 setrgbcolor
+2.1 setlinewidth
+traceLissajous stroke
+
+0.55 1.00 0.18 setrgbcolor
+0.95 setlinewidth
+traceLissajous stroke
+
+% 6. Підпис вибраних параметрів унизу по центру
+baseFont 10 scalefont setfont
+0.58 0.62 0.58 setrgbcolor
+
+160 string 0
+(fX = ) appendStr
+freqX 16 string cvs appendStr
+(   fY = ) appendStr
+freqY 16 string cvs appendStr
+(   phase = ) appendStr
+phaseDeg 16 string cvs appendStr
+( deg   seed = ) appendStr
+seedVal 24 string cvs appendStr
+/footerLen exch def
+/footerBuf exch def
+
+cx 28 footerBuf 0 footerLen getinterval showCentered
+
+end
+epsSavedState restore
+showpage
+%%EOF
+
+
